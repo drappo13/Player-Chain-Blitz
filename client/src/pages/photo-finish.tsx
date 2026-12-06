@@ -134,6 +134,21 @@ const PINNED_DAYS: Record<string, string[]> = {
   "2026-11-10": ["https://ichef.bbci.co.uk/ace/standard/976/cpsprodpb/13C8B/production/_94853018_getty_kane.jpg","https://ichef.bbci.co.uk/ace/standard/1024/cpsprodpb/cbbb/live/a1ac8400-ac34-11f0-b3b3-c99a905ae914.jpg","https://newsimg.bbc.co.uk/media/images/40930000/jpg/_40930005_drogba_getty_203.jpg","https://newsimg.bbc.co.uk/media/images/45692000/jpg/_45692048_lamps.jpg","https://ichef.bbci.co.uk/ace/standard/976/mcs/media/images/58721000/jpg/_58721561_139817527.jpg","https://news.files.bbci.co.uk/include/extra/shorthand/assets/sport/pf331s01hu/assets/wFq0WmrOmz/cantona_celebrate-800x1200.jpeg","https://ichef.bbci.co.uk/ace/standard/976/cpsprodpb/5999/production/_128673922_william_saliba_fabio_vieira_gabriel_martinelli_getty.jpg","https://ichef.bbci.co.uk/ace/standard/976/mcs/media/images/71960000/jpg/_71960128_saints.jpg","https://ichef.bbci.co.uk/ace/standard/976/cpsprodpb/5198/production/_111088802_gettyimages-1209476364.jpg","https://ichef.bbci.co.uk/ace/standard/976/cpsprodpb/1578F/production/_97315978_tottenham.jpg"],
 };
 
+// The classics grew from 24 to 39 on CLASSICS_GREW. Days before it keep the
+// original 24-photo deal; from then on the new ones come first, once each, and
+// only after that does the whole set reshuffle. New classics go on the end of
+// the JSON, never in the middle.
+const ORIGINAL_CLASSICS = 24;
+const CLASSICS_GREW = "2026-12-07";
+
+function classicFor(n: number): Photo {
+  const from = daysSinceEpoch(CLASSICS_GREW);
+  if (n < from) return dealFrom(CLASSICS.slice(0, ORIGINAL_CLASSICS), "classic", n);
+  const fresh = CLASSICS.slice(ORIGINAL_CLASSICS);
+  const m = n - from;
+  return m < fresh.length ? dealFrom(fresh, "classic-new", m) : dealFrom(CLASSICS, "classic-all", m - fresh.length);
+}
+
 function photosFor(dateKey: string): Photo[] {
   const pinned = PINNED_DAYS[dateKey];
   if (pinned) {
@@ -146,7 +161,7 @@ function photosFor(dateKey: string): Photo[] {
   const picks = bands.map((b, k) => bandDeal(k, Math.floor(n / b.length))[n - Math.floor(n / b.length) * b.length]);
   // The day's classic takes the slot of its own era, so the spread of years holds
   if (CLASSICS.length) {
-    const classic = dealFrom(CLASSICS, "classic", n);
+    const classic = classicFor(n);
     const k = bands.findIndex(b => classic.date <= b[b.length - 1].date);
     picks[k === -1 ? bands.length - 1 : k] = classic;
   }
